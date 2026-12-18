@@ -52,13 +52,13 @@ android {
         minSdk = 28
         targetSdk = 35
         versionCode = 20270112
-        versionName = "3.5.0-alpha.66-key2-v9.52-gesture12-arm64"
+        versionName = "3.5.0-alpha.66-key2-v9.52-gesture12-32bit"
 
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // NDK 配置
-        // NDK 配置：架构由 splits.abi 统一控制（Key2 专用 arm64-v8a）。
+        // NDK 配置：架构由 splits.abi 统一控制（32bit Passport armeabi-v7a）。
         // 注意：此处若再设 abiFilters 会与 splits.abi 冲突（Gradle 校验报错），故留空。
 
         // 构建信息
@@ -177,7 +177,7 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a")
+            include("armeabi-v7a")
             isUniversalApk = false
         }
     }
