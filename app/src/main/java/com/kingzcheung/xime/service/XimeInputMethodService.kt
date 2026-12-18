@@ -3667,7 +3667,19 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         }
         val xRange = e.device?.getMotionRange(android.view.MotionEvent.AXIS_X)
         val xMin = xRange?.min ?: 0f
-        val xSpan = xRange?.let { it.max - it.min }?.takeIf { it > 1f }
+        // [Passport fix] getMotionRange(AXIS_X) returns the display-mapped range (1439),
+        // but touch_keypad reports UNSCALED raw coords (0~3232). Use the device's
+        // true max axis span as denominator, else the right half of the keyboard
+        // gets clamped to the last candidate (swipe selection drift).
+        var rawSpanX = 0f
+        e.device?.motionRanges?.forEach { r ->
+            if (r.axis == android.view.MotionEvent.AXIS_X) {
+                val s = r.max - r.min
+                if (s > rawSpanX) rawSpanX = s
+            }
+        }
+        val xSpan = rawSpanX.takeIf { it > 1f }
+            ?: xRange?.let { it.max - it.min }?.takeIf { it > 1f }
             ?: resources.displayMetrics.widthPixels.toFloat()
         val frac = ((e.x - xMin) / xSpan).coerceIn(0f, 0.9999f)
         val n = candidates.size
@@ -4192,7 +4204,16 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     private fun kbXRatioOf(x: Float, e: android.view.MotionEvent): Float {
         val xRange = e.device?.getMotionRange(android.view.MotionEvent.AXIS_X)
         val xMin = xRange?.min ?: 0f
-        val xSpan = xRange?.let { it.max - it.min }?.takeIf { it > 1f }
+        // [Passport fix] use the device's true raw X span (3232), not display range (1439).
+        var rawSpanX = 0f
+        e.device?.motionRanges?.forEach { r ->
+            if (r.axis == android.view.MotionEvent.AXIS_X) {
+                val s = r.max - r.min
+                if (s > rawSpanX) rawSpanX = s
+            }
+        }
+        val xSpan = rawSpanX.takeIf { it > 1f }
+            ?: xRange?.let { it.max - it.min }?.takeIf { it > 1f }
             ?: resources.displayMetrics.widthPixels.toFloat()
         return ((x - xMin) / xSpan).coerceIn(0f, 1f)
     }
